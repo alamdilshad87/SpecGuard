@@ -1,3 +1,10 @@
+from datetime import datetime, timedelta
+
+
+def _is_utc(value: str) -> bool:
+    return datetime.fromisoformat(value).utcoffset() == timedelta(0)
+
+
 def _project_with_versions(client, spec_v1, spec_v2):
     project = client.post("/projects", json={"name": "Bookstore"}).json()
     v1 = client.post(f"/projects/{project['id']}/versions", json={"label": "v1", "content": spec_v1}).json()
@@ -57,3 +64,19 @@ def test_validation_errors(client, spec_v1):
     assert dup.status_code == 409
 
     assert client.get("/versions/9999").status_code == 404
+
+
+def test_timestamps_carry_their_utc_offset(client, spec_v1, spec_v2):
+    """Without an offset, browsers read a timestamp as local time and show the wrong hour."""
+    project, v1, _ = _project_with_versions(client, spec_v1, spec_v2)
+    run = client.post(f"/versions/{v1['id']}/runs", json={"base_url": "http://localhost:9000"}).json()
+    scan = client.post(f"/versions/{v1['id']}/scans", files={"files": ("app.py", b"x = 1\n")}).json()
+
+    stored = client.get(f"/projects/{project['id']}").json()
+    assert _is_utc(stored["created_at"])
+    assert all(_is_utc(v["created_at"]) for v in stored["versions"])
+    assert _is_utc(client.get(f"/versions/{v1['id']}").json()["created_at"])
+    assert _is_utc(client.get(f"/runs/{run['id']}").json()["created_at"])
+    assert run["started_at"] is None
+    assert _is_utc(scan["created_at"])
+    assert _is_utc(client.get(f"/versions/{v1['id']}/scans").json()[0]["created_at"])

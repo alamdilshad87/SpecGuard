@@ -1,7 +1,18 @@
-from datetime import datetime
-from typing import Any, Literal
+from datetime import datetime, timezone
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, HttpUrl
+
+
+def _as_utc(value: datetime) -> datetime:
+    """Timestamps are stored in UTC, but SQLite drops the offset; put it back.
+
+    Without an offset in the JSON, browsers would read the value as local time.
+    """
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+UtcDatetime = Annotated[datetime, AfterValidator(_as_utc)]
 
 
 class ProjectCreate(BaseModel):
@@ -16,7 +27,7 @@ class VersionSummary(BaseModel):
     title: str
     openapi: str
     operation_count: int
-    created_at: datetime
+    created_at: UtcDatetime
 
 
 class ProjectOut(BaseModel):
@@ -24,7 +35,7 @@ class ProjectOut(BaseModel):
 
     id: int
     name: str
-    created_at: datetime
+    created_at: UtcDatetime
     versions: list[VersionSummary] = []
 
 
@@ -69,9 +80,9 @@ class RunOut(BaseModel):
     error: str | None = None
     total: int
     passed: int
-    created_at: datetime
-    started_at: datetime | None = None
-    finished_at: datetime | None = None
+    created_at: UtcDatetime
+    started_at: UtcDatetime | None = None
+    finished_at: UtcDatetime | None = None
     results: list[dict[str, Any]]
 
 
@@ -91,7 +102,7 @@ class ScanOut(BaseModel):
     spec_version_id: int
     files_scanned: int
     in_sync: bool
-    created_at: datetime
+    created_at: UtcDatetime
     report: dict[str, Any]
 
 
