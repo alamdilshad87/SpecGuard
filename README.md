@@ -69,7 +69,7 @@ UI at http://localhost:5173, API docs (Swagger) at http://localhost:8000/docs.
 ```bash
 # Backend (needs PostgreSQL, or point it at SQLite)
 cd backend
-pip install -r requirements.txt
+pip install -r requirements.txt -c constraints.txt
 export SPECGUARD_DATABASE_URL=sqlite:///./specguard.db   # optional
 python -m app.migrate                                    # create / upgrade the schema
 uvicorn app.main:app --reload
