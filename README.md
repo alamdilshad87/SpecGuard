@@ -74,7 +74,12 @@ export SPECGUARD_DATABASE_URL=sqlite:///./specguard.db   # optional
 python -m app.migrate                                    # create / upgrade the schema
 uvicorn app.main:app --reload
 
-# Frontend
+# Worker, in a second terminal (runs queued test runs; without it they stay "queued")
+cd backend
+export SPECGUARD_DATABASE_URL=sqlite:///./specguard.db   # only if you set it for the API
+python -m app.worker
+
+# Frontend, in a third terminal
 cd frontend
 npm install
 npm run dev
